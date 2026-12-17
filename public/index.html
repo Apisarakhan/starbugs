@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="th" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STARBUGS — Kitchen & Cafe</title>
+
+  <!-- Tailwind CSS, Lucide Icons, Google Fonts (Kanit + Sarabun), SweetAlert2 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700;800;900&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Kanit', 'sans-serif'],
+            sans: ['Sarabun', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FBFBF8;
+      color: #1a202c;
+      font-family: 'Sarabun', sans-serif;
+    }
+    .clean-card {
+      background: #ffffff;
+      border: 1px solid rgba(226, 232, 240, 0.7);
+      box-shadow: 0 10px 35px -10px rgba(0, 0, 0, 0.06);
+      transition: all 0.25s ease;
+    }
+    .clean-card:hover {
+      box-shadow: 0 18px 40px -12px rgba(0, 98, 65, 0.14);
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #receiptModal, #receiptModal * { visibility: visible !important; }
+      #receiptModal { position: static !important; background: #fff !important; padding: 0 !important; }
+      .print\:hidden { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-full flex flex-col antialiased">
+
+  <!-- ==================== 1. แถบเมนูด้านบน (Navbar) ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+
+      <!-- โลโก้ร้าน -->
+      <div class="flex items-center gap-3 cursor-pointer group" onclick="navigateTo('shop')">
+        <div class="w-11 h-11 rounded-full bg-[#006241] border-2 border-emerald-400/50 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition">
+          <i data-lucide="coffee" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="font-heading text-2xl font-black tracking-tight text-[#1e3932] group-hover:text-[#006241] transition block leading-none">STARBUGS</span>
+          <span class="text-[11px] font-semibold text-emerald-700 tracking-wider">KITCHEN & CAFE</span>
+        </div>
+      </div>
+
+      <!-- เมนูสลับหน้า (SPA Tabs) -->
+      <nav class="flex items-center gap-1 bg-[#f0f7f4] p-1.5 rounded-2xl border border-[#d4e9e2]">
+        <button onclick="navigateTo('shop')" id="nav-shop" class="nav-tab px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">เมนูทั้งหมด</span>
+        </button>
+        <button onclick="navigateTo('cart')" id="nav-cart" class="nav-tab relative px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">ตะกร้า</span>
+          <span id="cartCountBadge" class="hidden -top-1 -right-1 absolute bg-[#006241] text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+        </button>
+        <button onclick="navigateTo('history')" id="nav-history" class="nav-tab px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">ประวัติสั่งซื้อ</span>
+        </button>
+        <button onclick="navigateTo('admin')" id="nav-admin" class="nav-tab hidden px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">หลังบ้าน</span>
+        </button>
+      </nav>
+
+      <!-- ปุ่มเข้าสู่ระบบ / ข้อมูลผู้ใช้ -->
+      <div id="userProfileSection"></div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. แบนเนอร์หน้าแรก (Hero Section) ==================== -->
+  <section id="heroSection" class="relative w-full overflow-hidden text-white min-h-[440px] flex items-center bg-slate-950">
+    <img src="https://images.unsplash.com/photo-1546964124-0cce460f38ef?w=1920&auto=format&fit=crop&q=85"
+         alt="StarBugs Signature Steak"
+         class="absolute inset-0 w-full h-full object-cover object-center">
+    <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/65 to-black/25"></div>
+    <div class="absolute bottom-0 inset-x-0 h-20" style="background: linear-gradient(to top, #FBFBF8, transparent);"></div>
+
+    <div class="relative z-10 max-w-7xl w-full mx-auto px-6 sm:px-10 py-14 space-y-5">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 backdrop-blur-md border border-emerald-400/30 text-xs font-bold text-emerald-300 tracking-widest uppercase">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        HAUTE CUISINE & SPECIALTY CAFE
+      </div>
+
+      <div class="space-y-2">
+        <h1 class="font-heading text-4xl sm:text-6xl font-black tracking-tight leading-tight drop-shadow-xl">
+          CRAFTED FOR<br>
+          <span class="bg-gradient-to-r from-[#d4e9e2] via-emerald-200 to-teal-100 bg-clip-text text-transparent">PERFECTION.</span>
+        </h1>
+        <p class="font-heading text-lg sm:text-xl font-bold text-emerald-100/90">
+          STARBUGS — สตาบั๊กส์ คิทเช่น & คาเฟ่
+        </p>
+      </div>
+
+      <p class="text-emerald-100/80 text-sm sm:text-base max-w-xl leading-relaxed">
+        คัดสรรเมนูซิกเนเจอร์รสเลิศ ปรุงสดใหม่จานต่อจานด้วยวัตถุดิบพรีเมียม พร้อมเสิร์ฟตรงถึงโต๊ะคุณ
+      </p>
+
+      <div class="pt-2 flex flex-wrap items-center gap-3">
+        <button onclick="scrollToMenu()" class="px-7 py-3.5 rounded-2xl bg-[#006241] hover:bg-[#00754a] text-white font-bold text-sm shadow-lg transition flex items-center gap-2.5">
+          <span>สั่งอาหารตอนนี้</span>
+          <i data-lucide="arrow-down" class="w-4 h-4"></i>
+        </button>
+        <div class="flex flex-wrap gap-2 text-xs font-semibold">
+          <span class="px-3.5 py-2 rounded-xl bg-black/50 backdrop-blur-md border border-white/15 flex items-center gap-1.5">
+            <i data-lucide="award" class="w-4 h-4 text-amber-300"></i> วัตถุดิบพรีเมียม
+          </span>
+          <span class="px-3.5 py-2 rounded-xl bg-black/50 backdrop-blur-md border border-white/15 flex items-center gap-1.5">
+            <i data-lucide="star" class="w-4 h-4 text-amber-300"></i> รีวิวเฉลี่ย 5.0 ดาว
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. พื้นที่เนื้อหาหลัก (4 Views) ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ---------- VIEW 1: หน้ารวมเมนูอาหาร (Shop) ---------- -->
+    <section id="view-shop" class="space-y-6">
+      <!-- ปุ่มลัดกรองเมนู -->
+      <div class="flex items-center gap-2.5 overflow-x-auto pb-1">
+        <button onclick="setFeaturedFilter('all')" id="tagFilter-all" class="px-5 py-2.5 rounded-full text-xs font-bold transition whitespace-nowrap bg-[#006241] text-white shadow-sm">
+          🍽️ เมนูทั้งหมด
+        </button>
+        <button onclick="setFeaturedFilter('featured')" id="tagFilter-featured" class="px-5 py-2.5 rounded-full text-xs font-bold transition whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-white">
+          🔥 เมนูแนะนำพิเศษ
+        </button>
+        <button onclick="setFeaturedFilter('top_rated')" id="tagFilter-top_rated" class="px-5 py-2.5 rounded-full text-xs font-bold transition whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-white">
+          ★ 5.0 ยอดนิยม
+        </button>
+      </div>
+
+      <!-- แถบค้นหาและตัวกรอง -->
+      <div id="menuAnchor" class="p-4 rounded-2xl flex flex-col md:flex-row gap-3 items-center justify-between bg-slate-100/90">
+        <div class="relative w-full md:w-80">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="searchInput" oninput="handleSearch()" placeholder="ค้นหาเมนูอาหาร, เครื่องดื่ม..."
+                 class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#006241]/30 shadow-sm">
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <select id="filterType" onchange="loadProducts()" class="px-3.5 py-2.5 rounded-xl bg-white text-xs font-semibold text-slate-700 shadow-sm cursor-pointer">
+            <option value="">ทุกหมวดหมู่อาหาร</option>
+          </select>
+          <select id="filterBrand" onchange="loadProducts()" class="px-3.5 py-2.5 rounded-xl bg-white text-xs font-semibold text-slate-700 shadow-sm cursor-pointer">
+            <option value="">ทุกครัว & บาร์</option>
+          </select>
+          <select id="filterSort" onchange="loadProducts()" class="px-3.5 py-2.5 rounded-xl bg-white text-xs font-semibold text-slate-700 shadow-sm cursor-pointer">
+            <option value="">เรียงตามรหัสเมนู</option>
+            <option value="rating_desc">คะแนนรีวิว: สูง ➔ ต่ำ</option>
+            <option value="price_asc">ราคา: ต่ำ ➔ สูง</option>
+            <option value="price_desc">ราคา: สูง ➔ ต่ำ</option>
+          </select>
+          <button onclick="resetFilters()" class="p-2.5 rounded-xl bg-white text-slate-600 hover:bg-[#006241] hover:text-white transition shadow-sm" title="ล้างตัวกรอง">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- กริดแสดงการ์ดเมนู -->
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+
+      <!-- ปุ่มเปลี่ยนหน้า -->
+      <div id="paginationBar" class="hidden clean-card p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div id="paginationInfo" class="text-xs font-semibold text-slate-500"></div>
+        <div id="paginationButtons" class="flex items-center gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ---------- VIEW 2: ตะกร้าสินค้า (Cart) ---------- -->
+    <section id="view-cart" class="hidden space-y-6">
+      <div class="flex items-center justify-between border-b border-[#d4e9e2] pb-4">
+        <div>
+          <h2 class="font-heading text-2xl font-black text-[#1e3932] flex items-center gap-2">
+            <i data-lucide="shopping-cart" class="w-6 h-6 text-[#006241]"></i>
+            <span>ตะกร้าสินค้าของคุณ</span>
+          </h2>
+          <p class="text-xs text-slate-500">ปรับเพิ่มหรือลดจำนวนรายการได้ทันทีก่อนยืนยันการสั่งซื้อ</p>
+        </div>
+        <button onclick="clearCart()" id="btnClearCart" class="hidden px-4 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition flex items-center gap-1.5">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>ล้างตะกร้า</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div id="cartItemsContainer" class="lg:col-span-2 space-y-3"></div>
+
+        <!-- การ์ดสรุปยอดเงิน -->
+        <div class="lg:col-span-1">
+          <div class="clean-card rounded-3xl p-6 space-y-5 sticky top-28">
+            <h3 class="font-heading text-lg font-black text-slate-900 border-b border-slate-100 pb-3">สรุปยอดสั่งซื้อ</h3>
+            <div class="space-y-3 text-xs">
+              <div class="flex justify-between text-slate-500">
+                <span>จำนวนทั้งหมด</span>
+                <span id="cartSummaryItems" class="font-bold text-slate-900">0 รายการ</span>
+              </div>
+              <div class="flex justify-between text-slate-500">
+                <span>ค่าจัดส่ง</span>
+                <span class="font-bold text-emerald-600">ฟรี</span>
+              </div>
+              <div class="border-t border-slate-100 pt-3 flex justify-between items-baseline">
+                <span class="font-heading text-sm font-bold text-slate-700">ยอดรวมสุทธิ</span>
+                <span id="cartSummaryTotal" class="font-heading text-3xl font-black text-[#006241]">฿0</span>
+              </div>
+            </div>
+            <button onclick="confirmOrder()" id="btnConfirmOrder" class="w-full py-3.5 rounded-2xl bg-[#006241] hover:bg-[#00754a] text-white font-heading font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+              <i data-lucide="check-circle" class="w-5 h-5"></i>
+              <span>ยืนยันการสั่งซื้อ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- VIEW 3: ประวัติการสั่งซื้อ (Order History) ---------- -->
+    <section id="view-history" class="hidden space-y-6">
+      <div class="border-b border-slate-200 pb-4">
+        <h2 class="font-heading text-2xl font-black text-slate-900 flex items-center gap-2">
+          <i data-lucide="clipboard-list" class="w-6 h-6 text-[#006241]"></i>
+          <span>ประวัติการสั่งซื้อ</span>
+        </h2>
+        <p class="text-xs text-slate-500">ตรวจสอบคำสั่งซื้อย้อนหลังและพิมพ์ใบเสร็จรับเงิน</p>
+      </div>
+      <div id="orderHistoryList" class="space-y-3"></div>
+    </section>
+
+    <!-- ---------- VIEW 4: ระบบหลังบ้านแอดมิน (Admin Panel) ---------- -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-heading text-2xl font-black text-slate-900">ระบบจัดการร้าน (Admin Panel)</h2>
+          <p class="text-xs text-slate-500">ดูสถิติยอดขาย จัดการเมนูอาหาร และปรับสิทธิ์สมาชิก</p>
+        </div>
+        <button onclick="openProductModal()" class="px-4 py-2.5 rounded-xl bg-[#006241] hover:bg-[#00754a] text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 self-start">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>เพิ่มเมนูอาหารใหม่</span>
+        </button>
+      </div>
+
+      <!-- การ์ดสถิติ 4 ช่อง -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="clean-card p-5 rounded-2xl flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-[#006241] flex items-center justify-center"><i data-lucide="banknote" class="w-6 h-6"></i></div>
+          <div><p class="text-xs text-slate-400">ยอดขายรวม</p><h4 id="statTotalRevenue" class="font-heading text-xl font-black text-slate-900">฿0</h4></div>
+        </div>
+        <div class="clean-card p-5 rounded-2xl flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
+          <div><p class="text-xs text-slate-400">ออเดอร์สำเร็จ</p><h4 id="statTotalOrders" class="font-heading text-xl font-black text-slate-900">0</h4></div>
+        </div>
+        <div class="clean-card p-5 rounded-2xl flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-6 h-6"></i></div>
+          <div><p class="text-xs text-slate-400">สมาชิกทั้งหมด</p><h4 id="statTotalMembers" class="font-heading text-xl font-black text-slate-900">0</h4></div>
+        </div>
+        <div class="clean-card p-5 rounded-2xl flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="utensils" class="w-6 h-6"></i></div>
+          <div><p class="text-xs text-slate-400">เมนูทั้งหมด</p><h4 id="statTotalProducts" class="font-heading text-xl font-black text-slate-900">0</h4></div>
+        </div>
+      </div>
+
+      <!-- แท็บสลับตารางสินค้า / สมาชิก -->
+      <div class="flex items-center gap-2 border-b border-slate-200">
+        <button onclick="switchAdminTab('products')" id="tabBtnAdminProducts" class="px-5 py-2.5 font-bold text-xs text-[#006241] border-b-2 border-[#006241]">จัดการเมนูอาหาร</button>
+        <button onclick="switchAdminTab('members')" id="tabBtnAdminMembers" class="px-5 py-2.5 font-bold text-xs text-slate-500 hover:text-slate-800">จัดการสมาชิก</button>
+      </div>
+
+      <!-- ตารางสินค้า -->
+      <div id="adminTabProducts" class="clean-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-[11px] uppercase font-bold text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3.5">รูป</th>
+                <th class="px-5 py-3.5">รหัส</th>
+                <th class="px-5 py-3.5">ชื่อเมนู</th>
+                <th class="px-5 py-3.5">หมวดหมู่</th>
+                <th class="px-5 py-3.5">ราคา</th>
+                <th class="px-5 py-3.5">สต็อก</th>
+                <th class="px-5 py-3.5 text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="adminProductsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ตารางสมาชิก -->
+      <div id="adminTabMembers" class="hidden clean-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-[11px] uppercase font-bold text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3.5">ชื่อผู้ใช้</th>
+                <th class="px-5 py-3.5">อีเมล</th>
+                <th class="px-5 py-3.5">สถานะ</th>
+                <th class="px-5 py-3.5 text-center">เปลี่ยนสิทธิ์</th>
+              </tr>
+            </thead>
+            <tbody id="adminMembersTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 4. หน้าต่างป็อปอัป (4 Modals) ==================== -->
+
+  <!-- Modal 1: เข้าสู่ระบบ / สมัครสมาชิก -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full p-7 relative shadow-2xl">
+      <button onclick="closeModal('authModal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+
+      <div class="flex gap-2 bg-slate-100 p-1 rounded-xl mb-6">
+        <button onclick="switchAuthTab('login')" id="authTabLogin" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">เข้าสู่ระบบ</button>
+        <button onclick="switchAuthTab('register')" id="authTabRegister" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-500">สมัครสมาชิก</button>
+      </div>
+
+      <!-- ฟอร์มเข้าสู่ระบบ -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">อีเมล</label>
+          <input type="email" id="loginEmail" required placeholder="admin@ku.th" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-[#006241]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">รหัสผ่าน</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-[#006241]">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#006241] hover:bg-[#00754a] text-white font-bold text-xs shadow-md transition">เข้าสู่ระบบ</button>
+
+        <div class="p-3 bg-slate-50 rounded-xl text-xs text-slate-600 border border-slate-200 space-y-0.5">
+          <div class="font-bold text-slate-800">บัญชีทดสอบ:</div>
+          <div>👑 Admin: <code>admin@ku.th</code> / <code>123456</code></div>
+          <div>👤 Member: <code>member@ku.th</code> / <code>123456</code></div>
+        </div>
+      </form>
+
+      <!-- ฟอร์มสมัครสมาชิก -->
+      <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+          <input type="text" id="regName" required placeholder="สมชาย ใจดี" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-[#006241]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">อีเมล</label>
+          <input type="email" id="regEmail" required placeholder="user@example.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-[#006241]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">รหัสผ่าน</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-[#006241]">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#006241] hover:bg-[#00754a] text-white font-bold text-xs shadow-md transition">ยืนยันการสมัครสมาชิก</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: รายละเอียดเมนูอาหาร -->
+  <div id="productDetailModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-7 relative max-h-[90vh] overflow-y-auto shadow-2xl">
+      <button onclick="closeModal('productDetailModal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div class="rounded-2xl overflow-hidden bg-slate-100 aspect-square border border-slate-200">
+          <img id="detailImg" src="" alt="Product" class="w-full h-full object-cover">
+        </div>
+        <div class="space-y-3.5">
+          <div class="flex flex-wrap gap-1.5">
+            <span id="detailBrand" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700"></span>
+            <span id="detailType" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800"></span>
+          </div>
+          <h3 id="detailName" class="font-heading text-xl font-black text-slate-900"></h3>
+          <div class="flex items-center gap-1.5 text-xs text-amber-600 font-bold">
+            <span>★</span><span id="detailRating">5.0</span>
+            <span id="detailStock" class="ml-auto text-slate-500 font-normal"></span>
+          </div>
+          <div id="detailPrice" class="font-heading text-3xl font-black text-[#006241]">฿0</div>
+          <p id="detailRemark" class="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 leading-relaxed"></p>
+
+          <div class="flex items-center gap-3 pt-1">
+            <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden">
+              <button onclick="adjustDetailQty(-1)" class="px-3 py-2 text-slate-600 hover:bg-slate-100 font-bold">-</button>
+              <input type="number" id="detailQtyInput" value="1" min="1" class="w-11 text-center text-xs font-bold focus:outline-none">
+              <button onclick="adjustDetailQty(1)" class="px-3 py-2 text-slate-600 hover:bg-slate-100 font-bold">+</button>
+            </div>
+            <button onclick="addDetailToCart()" class="flex-1 py-3 rounded-xl bg-[#006241] hover:bg-[#00754a] text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+              <span>เพิ่มลงตะกร้า</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: เพิ่ม / แก้ไขเมนูอาหาร (Admin) -->
+  <div id="productEditModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-7 relative max-h-[90vh] overflow-y-auto shadow-2xl">
+      <button onclick="closeModal('productEditModal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 id="productModalTitle" class="font-heading text-xl font-bold text-slate-900 mb-5">เพิ่มเมนูอาหารใหม่</h3>
+
+      <form id="productEditForm" onsubmit="handleSaveProduct(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">รหัสเมนู</label>
+            <input type="text" id="formPdId" required placeholder="เช่น 042" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ราคา (บาท)</label>
+            <input type="number" step="0.01" id="formPdPrice" required placeholder="199" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อเมนู</label>
+          <input type="text" id="formPdName" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">หมวดหมู่</label>
+            <select id="formPdTypeId" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ครัว / แบรนด์</label>
+            <select id="formBrandId" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">สต็อก</label>
+            <input type="number" id="formStock" value="50" min="0" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">URL รูปภาพ</label>
+            <input type="url" id="formImageUrl" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">หรือ อัปโหลดรูปจากเครื่อง</label>
+          <input type="file" id="formImageFile" accept="image/*" class="w-full text-xs text-slate-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">รายละเอียดเมนู</label>
+          <textarea id="formPdRemark" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"></textarea>
+        </div>
+        <div class="pt-2 flex gap-3">
+          <button type="button" onclick="closeModal('productEditModal')" class="w-1/3 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#006241] hover:bg-[#00754a] text-white font-bold text-xs">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: ใบเสร็จรับเงิน (E-Receipt) -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-7 relative max-h-[90vh] overflow-y-auto shadow-2xl space-y-5">
+      <button onclick="closeModal('receiptModal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 print:hidden"><i data-lucide="x" class="w-5 h-5"></i></button>
+
+      <div class="border-b-2 border-dashed border-slate-200 pb-4 flex justify-between items-start">
+        <div>
+          <h3 class="font-heading text-xl font-black text-[#006241]">STARBUGS KITCHEN & CAFE</h3>
+          <p class="text-xs text-slate-400">ใบเสร็จรับเงินค่าอาหารและเครื่องดื่ม</p>
+        </div>
+        <div class="text-right text-xs">
+          <p id="receiptCartId" class="font-mono font-bold text-slate-900"></p>
+          <p id="receiptDate" class="text-slate-400"></p>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-3.5 rounded-xl text-xs flex justify-between items-center">
+        <div>
+          <p id="receiptCustomerName" class="font-bold text-slate-900"></p>
+          <p id="receiptCustomerEmail" class="text-slate-500"></p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">ชำระเงินแล้ว</span>
+      </div>
+
+      <table class="w-full text-left text-xs text-slate-600">
+        <thead class="border-b border-slate-200 text-[10px] uppercase text-slate-400">
+          <tr>
+            <th class="py-2">รายการ</th>
+            <th class="py-2 text-right">ราคา</th>
+            <th class="py-2 text-center">จำนวน</th>
+            <th class="py-2 text-right">รวม</th>
+          </tr>
+        </thead>
+        <tbody id="receiptItemsBody" class="divide-y divide-slate-100"></tbody>
+      </table>
+
+      <div class="border-t border-slate-200 pt-3 flex justify-between items-baseline">
+        <span class="font-heading text-sm font-bold text-slate-700">ยอดชำระสุทธิ</span>
+        <span id="receiptTotalAmount" class="font-heading text-2xl font-black text-[#006241]">฿0</span>
+      </div>
+
+      <div class="flex gap-3 pt-2 print:hidden">
+        <button onclick="window.print()" class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>พิมพ์ใบเสร็จ / บันทึก PDF</span>
+        </button>
+        <button onclick="closeModal('receiptModal')" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
